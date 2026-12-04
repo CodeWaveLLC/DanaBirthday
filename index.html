@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💀</text></svg>">
+<title>Dana's Birthday 💀</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;}
+  html,body{height:100%;overflow:hidden;}
+  body{
+    font-family:"Georgia","Times New Roman",serif;
+    background:#000;color:#ece7f2;
+    touch-action:none;overscroll-behavior:none;
+  }
+  #app{position:fixed;inset:0;}
+  canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;}
+
+  /* ---------- HUD ---------- */
+  #hud{
+    position:absolute;top:0;left:0;right:0;z-index:5;
+    display:flex;justify-content:space-between;align-items:flex-start;
+    padding:calc(env(safe-area-inset-top,0px) + 14px) 18px 0;
+    pointer-events:none;font-variant-numeric:tabular-nums;
+  }
+  #score{font-size:clamp(20px,6vw,30px);font-weight:700;letter-spacing:.5px;
+    text-shadow:0 0 12px rgba(168,120,255,.7);}
+  #score small{display:block;font-size:11px;letter-spacing:2px;opacity:.55;
+    text-transform:uppercase;font-weight:400;}
+  #lives{font-size:clamp(18px,5vw,26px);filter:drop-shadow(0 0 6px rgba(150,80,255,.6));}
+  #mute{
+    position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);
+    left:50%;transform:translateX(-50%);
+    pointer-events:auto;background:rgba(255,255,255,.06);border:1px solid rgba(168,120,255,.3);
+    color:#cbb6f5;border-radius:999px;padding:6px 10px;font-size:14px;z-index:6;cursor:pointer;
+  }
+
+  /* ---------- Overlays ---------- */
+  .screen{
+    position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;padding:30px;
+    background:radial-gradient(120% 90% at 50% 25%,rgba(40,20,70,.55),rgba(0,0,0,.92));
+    backdrop-filter:blur(2px);
+  }
+  .hidden{display:none!important;}
+  .skullMark{font-size:clamp(64px,22vw,120px);filter:drop-shadow(0 0 24px rgba(150,70,255,.85));
+    animation:float 3s ease-in-out infinite;}
+  @keyframes float{0%,100%{transform:translateY(0) rotate(-3deg);}50%{transform:translateY(-14px) rotate(3deg);}}
+  h1{font-size:clamp(28px,9vw,52px);letter-spacing:2px;margin:14px 0 6px;
+    text-transform:uppercase;line-height:1.05;
+    background:linear-gradient(180deg,#fff,#b388ff 70%,#7a3cff);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 40px rgba(140,70,255,.5);}
+  .sub{font-size:clamp(14px,4vw,18px);opacity:.8;max-width:30ch;line-height:1.5;margin-bottom:8px;}
+  .tips{font-size:13px;opacity:.6;margin:18px 0 26px;line-height:1.8;}
+  .tips b{color:#c9aaff;}
+  .best{font-size:14px;letter-spacing:2px;opacity:.75;margin:-6px 0 22px;text-transform:uppercase;}
+  .best b{color:#d9c2ff;}
+  .newbest{color:#ffd27a;font-weight:700;letter-spacing:1px;margin-top:6px;
+    text-shadow:0 0 14px rgba(255,180,80,.7);animation:pulse 1s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.5;}}
+  button.play{
+    font-family:inherit;font-size:clamp(18px,5.5vw,22px);font-weight:700;letter-spacing:1px;
+    text-transform:uppercase;color:#0b0310;
+    background:linear-gradient(180deg,#d9c2ff,#a06bff);
+    border:none;border-radius:14px;padding:16px 42px;cursor:pointer;
+    box-shadow:0 0 30px rgba(150,80,255,.55),inset 0 1px 0 rgba(255,255,255,.4);
+    transition:transform .1s ease;
+  }
+  button.play:active{transform:scale(.95);}
+  .final{font-size:clamp(16px,5vw,20px);margin:4px 0 2px;opacity:.9;}
+  .msg{font-size:clamp(16px,4.6vw,20px);color:#e9ddff;margin:10px 0 4px;line-height:1.5;max-width:26ch;}
+  .credit{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);
+    font-size:11px;letter-spacing:2px;opacity:.4;text-transform:uppercase;}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <div id="hud" class="hidden">
+    <div id="score">0<small>Skulls</small></div>
+    <div id="lives">🖤🖤🖤</div>
+  </div>
+  <button id="mute" class="hidden">🔊</button>
+
+  <!-- Start -->
+  <div id="startScreen" class="screen">
+    <div class="skullMark">💀</div>
+    <h1>Dana's<br>Birthday</h1>
+    <p class="sub">The skulls are falling. Catch them before they hit the ground — and whatever you do, <b>dodge the bombs</b>. 💣</p>
+    <p class="tips">
+      📱 <b>Drag your finger</b> to move the catcher<br>
+      💀 Catch skulls to score · 💣 Bombs cost a life<br>
+      Reach <b>25 skulls</b> for a surprise 🖤
+    </p>
+    <p class="best" id="bestStart"></p>
+    <button class="play" id="startBtn">Start</button>
+    <div class="credit">Happy Birthday 🖤</div>
+  </div>
+
+  <!-- Win -->
+  <div id="winScreen" class="screen hidden">
+    <div class="skullMark">💀🎂</div>
+    <h1>Happy<br>Birthday<br>Dana!</h1>
+    <p class="msg" id="winMsg">You caught every skull. Hope your day is dark, delightful, and all yours. 🖤💀</p>
+    <p class="final" id="winScore"></p>
+    <p class="best" id="winBest"></p>
+    <button class="play" id="winBtn">Play Again</button>
+  </div>
+
+  <!-- Game Over -->
+  <div id="overScreen" class="screen hidden">
+    <div class="skullMark">☠️</div>
+    <h1>Try Again</h1>
+    <p class="final" id="overScore"></p>
+    <p class="best" id="overBest"></p>
+    <p class="sub">So close — the skulls got away. Give it another go!</p>
+    <button class="play" id="overBtn">Retry</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const cv = document.getElementById('game');
+  const ctx = cv.getContext('2d');
+
+  // ---- responsive canvas ----
+  let W=0,H=0,DPR=1;
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio||1, 2.5);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.floor(W*DPR); cv.height = Math.floor(H*DPR);
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    catcher.y = H - 90 - safeBottom();
+    catcher.x = Math.min(Math.max(catcher.x, catcher.w/2), W - catcher.w/2);
+  }
+  function safeBottom(){
+    const v = getComputedStyle(document.documentElement).getPropertyValue('--sab');
+    return 0;
+  }
+
+  // ---- game state ----
+  const TARGET = 25;
+  const BEST_KEY = 'dana_skulls_best';
+  let state = 'menu'; // menu | play | win | over
+  let score = 0, lives = 3, best = 0, newBest = false;
+
+  function loadBest(){ try{ return parseInt(localStorage.getItem(BEST_KEY)||'0',10)||0; }catch(e){ return 0; } }
+  function saveBest(v){ try{ localStorage.setItem(BEST_KEY, String(v)); }catch(e){} }
+  function checkBest(){ if(score>best){ best=score; saveBest(best); return true; } return false; }
+  let items = [], particles = [], embers = [];
+  let spawnTimer = 0, spawnEvery = 950, baseFall = 180, elapsed = 0;
+  let shake = 0;
+  let last = 0;
+
+  const catcher = { x: 160, y: 400, w: 96, h: 26, vx:0 };
+
+  // ---- input (mobile-first drag) ----
+  let pointerX = null;
+  function setPointer(clientX){ pointerX = clientX; }
+  cv.addEventListener('touchstart', e=>{ if(e.touches[0]) setPointer(e.touches[0].clientX); }, {passive:true});
+  cv.addEventListener('touchmove',  e=>{ if(e.touches[0]) setPointer(e.touches[0].clientX); }, {passive:true});
+  cv.addEventListener('touchend',   ()=>{ pointerX = null; }, {passive:true});
+  cv.addEventListener('mousedown',  e=>{ setPointer(e.clientX); });
+  cv.addEventListener('mousemove',  e=>{ if(e.buttons) setPointer(e.clientX); });
+  window.addEventListener('mouseup', ()=>{ pointerX = null; });
+  // keyboard for desktop
+  const keys={};
+  window.addEventListener('keydown',e=>keys[e.key]=true);
+  window.addEventListener('keyup',e=>keys[e.key]=false);
+
+  // ---- tiny audio ----
+  let AC=null, muted=false;
+  function audio(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return AC; }
+  function beep(freq, dur, type, vol){
+    if(muted) return; const ac=audio(); if(!ac) return;
+    const o=ac.createOscillator(), g=ac.createGain();
+    o.type=type||'sine'; o.frequency.value=freq;
+    g.gain.value=vol||0.08; o.connect(g); g.connect(ac.destination);
+    const t=ac.currentTime; o.start(t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.stop(t+dur);
+  }
+  const sCatch = ()=>{ beep(560,0.09,'triangle',0.09); setTimeout(()=>beep(780,0.08,'triangle',0.07),40); };
+  const sBomb  = ()=>{ beep(90,0.3,'sawtooth',0.14); };
+  const sWin   = ()=>{ [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,0.25,'triangle',0.1),i*140)); };
+
+  // ---- spawning ----
+  function spawn(){
+    // ~22% bombs, rest skulls; a rare candle bonus
+    const r = Math.random();
+    let type = 'skull';
+    if(r < 0.20) type='bomb';
+    else if(r > 0.93) type='candle';
+    const size = type==='candle'?34:44;
+    items.push({
+      type, x: 30 + Math.random()*(W-60), y: -40,
+      vy: baseFall + Math.random()*60 + elapsed*7,
+      size, rot:(Math.random()-0.5)*0.6, vr:(Math.random()-0.5)*1.4
+    });
+  }
+
+  function emitBurst(x,y,color,n){
+    for(let i=0;i<n;i++){
+      const a=Math.random()*Math.PI*2, sp=40+Math.random()*180;
+      particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-40,life:0.6+Math.random()*0.5,age:0,color,size:2+Math.random()*3});
+    }
+  }
+
+  function initEmbers(){
+    embers=[];
+    for(let i=0;i<40;i++){
+      embers.push({x:Math.random()*W,y:Math.random()*H,r:0.5+Math.random()*1.8,
+        sp:6+Math.random()*18,tw:Math.random()*Math.PI*2});
+    }
+  }
+
+  // ---- lifecycle ----
+  function reset(){
+    score=0; lives=3; items=[]; particles=[]; elapsed=0;
+    spawnEvery=950; baseFall=180; spawnTimer=0; shake=0;
+    catcher.x = W/2;
+    updateHUD();
+  }
+  function start(){
+    reset(); state='play';
+    document.getElementById('startScreen').classList.add('hidden');
+    document.getElementById('winScreen').classList.add('hidden');
+    document.getElementById('overScreen').classList.add('hidden');
+    document.getElementById('hud').classList.remove('hidden');
+    document.getElementById('mute').classList.remove('hidden');
+    audio(); // unlock on user gesture
+  }
+  function win(){
+    state='win'; sWin();
+    newBest = checkBest();
+    document.getElementById('winScore').textContent = 'Caught '+score+' skulls 💀';
+    document.getElementById('winBest').innerHTML = 'Best: <b>'+best+'</b> 💀';
+    document.getElementById('hud').classList.add('hidden');
+    document.getElementById('mute').classList.add('hidden');
+    document.getElementById('winScreen').classList.remove('hidden');
+    for(let i=0;i<60;i++) setTimeout(()=>emitBurst(Math.random()*W, Math.random()*H*0.6, pickConfetti(), 6), i*28);
+  }
+  function over(){
+    state='over';
+    newBest = checkBest();
+    document.getElementById('overScore').textContent = 'You caught '+score+' of '+TARGET+' skulls';
+    document.getElementById('overBest').innerHTML = 'Best: <b>'+best+'</b> 💀'
+      + (newBest ? '<div class="newbest">🔥 New Best!</div>' : '');
+    document.getElementById('hud').classList.add('hidden');
+    document.getElementById('mute').classList.add('hidden');
+    document.getElementById('overScreen').classList.remove('hidden');
+  }
+  function pickConfetti(){ const c=['#b388ff','#7a3cff','#e9ddff','#ffffff','#9d4edd']; return c[(Math.random()*c.length)|0]; }
+
+  function updateHUD(){
+    document.getElementById('score').innerHTML = score + '<small>Skulls · Best '+best+'</small>';
+    document.getElementById('lives').textContent = lives>0 ? '🖤'.repeat(lives) : '🤍';
+  }
+
+  function loseLife(){
+    lives--; shake=14; sBomb(); updateHUD();
+    if(navigator.vibrate) navigator.vibrate(60);
+    if(lives<=0) over();
+  }
+
+  // ---- update ----
+  function update(dt){
+    elapsed += dt;
+    // difficulty ramp
+    spawnEvery = Math.max(380, 950 - elapsed*22);
+
+    // catcher follow
+    if(pointerX!=null){ catcher.x += (pointerX - catcher.x)*Math.min(1, dt*18); }
+    if(keys['ArrowLeft']||keys['a']) catcher.x -= 520*dt;
+    if(keys['ArrowRight']||keys['d']) catcher.x += 520*dt;
+    catcher.x = Math.min(Math.max(catcher.x, catcher.w/2), W - catcher.w/2);
+
+    // spawn
+    spawnTimer += dt*1000;
+    if(spawnTimer >= spawnEvery){ spawnTimer=0; spawn(); }
+
+    // items
+    const catchTop = catcher.y - catcher.h/2;
+    for(let i=items.length-1;i>=0;i--){
+      const it=items[i];
+      it.y += it.vy*dt; it.rot += it.vr*dt;
+      const half=it.size*0.5;
+      // catch test
+      if(it.y+half >= catchTop && it.y-half <= catcher.y+catcher.h && !it.gone){
+        if(Math.abs(it.x - catcher.x) < catcher.w/2 + half*0.6){
+          it.gone=true;
+          if(it.type==='bomb'){
+            emitBurst(it.x,it.y,'#ff5566',22); loseLife();
+          }else{
+            const pts = it.type==='candle'?3:1;
+            score += pts; sCatch(); updateHUD();
+            emitBurst(it.x,it.y, it.type==='candle'?'#ffd27a':'#b388ff', 14);
+            if(score>=TARGET){ items.splice(i,1); win(); return; }
+          }
+          items.splice(i,1); continue;
+        }
+      }
+      // floor
+      if(it.y - half > H){
+        if(it.type==='skull' && !it.gone){ loseLife(); if(state!=='play'){items.length=0;return;} }
+        items.splice(i,1);
+      }
+    }
+
+    // particles
+    for(let i=particles.length-1;i>=0;i--){
+      const p=particles[i]; p.age+=dt;
+      p.vy+=320*dt; p.x+=p.vx*dt; p.y+=p.vy*dt;
+      if(p.age>=p.life) particles.splice(i,1);
+    }
+    // embers drift
+    for(const e of embers){ e.y -= e.sp*dt; e.tw+=dt*2; if(e.y< -5){ e.y=H+5; e.x=Math.random()*W; } }
+
+    if(shake>0) shake=Math.max(0, shake-dt*40);
+  }
+
+  // ---- draw ----
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    // bg gradient
+    const g=ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#120a1f'); g.addColorStop(0.55,'#0a0612'); g.addColorStop(1,'#000');
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+
+    // embers
+    for(const e of embers){
+      const a=0.25+Math.sin(e.tw)*0.2;
+      ctx.globalAlpha=Math.max(0,a); ctx.fillStyle='#9d6bff';
+      ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+
+    let sx=0,sy=0;
+    if(shake>0){ sx=(Math.random()-0.5)*shake; sy=(Math.random()-0.5)*shake; }
+    ctx.save(); ctx.translate(sx,sy);
+
+    // falling items (emoji)
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    for(const it of items){
+      ctx.save(); ctx.translate(it.x,it.y); ctx.rotate(it.rot);
+      ctx.font = it.size+'px serif';
+      if(it.type==='bomb'){ ctx.shadowColor='rgba(255,70,90,.8)'; ctx.shadowBlur=14; ctx.fillText('💣',0,0); }
+      else if(it.type==='candle'){ ctx.shadowColor='rgba(255,200,120,.9)'; ctx.shadowBlur=16; ctx.fillText('🕯️',0,0); }
+      else { ctx.shadowColor='rgba(170,110,255,.85)'; ctx.shadowBlur=16; ctx.fillText('💀',0,0); }
+      ctx.restore();
+    }
+    ctx.shadowBlur=0;
+
+    // catcher
+    drawCatcher();
+
+    // particles
+    for(const p of particles){
+      ctx.globalAlpha=Math.max(0,1-p.age/p.life);
+      ctx.fillStyle=p.color;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.size,0,Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    ctx.restore();
+  }
+
+  function drawCatcher(){
+    const x=catcher.x, y=catcher.y, w=catcher.w, h=catcher.h;
+    ctx.save();
+    // glow bar
+    ctx.shadowColor='rgba(150,80,255,.9)'; ctx.shadowBlur=22;
+    const grd=ctx.createLinearGradient(x-w/2,y,x+w/2,y);
+    grd.addColorStop(0,'#7a3cff'); grd.addColorStop(.5,'#c9aaff'); grd.addColorStop(1,'#7a3cff');
+    ctx.fillStyle=grd;
+    roundRect(x-w/2, y-h/2, w, h, 12); ctx.fill();
+    ctx.shadowBlur=0;
+    // little skull on the catcher
+    ctx.font=(h+6)+'px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('🖤', x, y-1);
+    ctx.restore();
+  }
+  function roundRect(x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+  }
+
+  // ---- loop ----
+  function frame(ts){
+    if(!last) last=ts;
+    let dt=(ts-last)/1000; last=ts;
+    if(dt>0.05) dt=0.05; // clamp
+    if(state==='play') update(dt);
+    else { // keep embers/particles alive on menus for ambiance
+      for(const e of embers){ e.y-=e.sp*dt; e.tw+=dt*2; if(e.y<-5){e.y=H+5;e.x=Math.random()*W;} }
+      for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.age+=dt;p.vy+=320*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.age>=p.life)particles.splice(i,1);}
+    }
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  // ---- wire up ----
+  document.getElementById('startBtn').addEventListener('click', start);
+  document.getElementById('winBtn').addEventListener('click', start);
+  document.getElementById('overBtn').addEventListener('click', start);
+  document.getElementById('mute').addEventListener('click', function(){
+    muted=!muted; this.textContent = muted?'🔇':'🔊';
+  });
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', ()=>setTimeout(resize,200));
+
+  best = loadBest();
+  document.getElementById('bestStart').innerHTML = best>0 ? 'Best: <b>'+best+'</b> 💀' : '';
+  resize(); initEmbers(); updateHUD();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
