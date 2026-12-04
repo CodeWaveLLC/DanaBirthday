@@ -96,6 +96,10 @@
   .lb-pts{font-weight:700;font-size:15px;color:#e9ddff;}
   .lb-pts small{font-size:10px;opacity:.55;letter-spacing:1px;text-transform:uppercase;}
   .lb-empty{opacity:.6;text-align:center;padding:16px;font-size:14px;}
+  .lb-gap{text-align:center;opacity:.45;font-size:13px;letter-spacing:3px;line-height:1;padding:2px 0;}
+  .lbMore{display:block;margin:10px auto 0;background:transparent;color:#c9aaff;border:1px solid rgba(168,120,255,.35);
+    border-radius:999px;padding:7px 16px;font-size:13px;letter-spacing:1px;cursor:pointer;font-family:inherit;}
+  .lbMore:hover{background:rgba(168,120,255,.12);}
   .credit{margin-top:4px;font-size:11px;letter-spacing:2px;opacity:.4;text-transform:uppercase;}
 </style>
 </head>
@@ -181,13 +185,14 @@
   const LB_API   = "https://api.jsonbin.io/v3/b";
   const LB_LS    = "dana_skulls_scores_v1";
   const LB_MAX   = 50;
+  const LB_TOP   = 10;   // rows shown before "See all scores"
   const BEST_KEY = "dana_skulls_best";
   const NAME_KEY = "dana_lastname";
   const LB_ENABLED = !!(LB.key && LB.binId && LB.binId.indexOf("PASTE") !== 0 && LB.binId.length > 4);
 
   function lbHeaders(){ return {"X-Access-Key":LB.key,"Accept":"application/json","Content-Type":"application/json"}; }
   function lbLocalRead(){ try{ const a=JSON.parse(localStorage.getItem(LB_LS)||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
-  function lbLocalWrite(a){ try{ localStorage.setItem(LB_LS, JSON.stringify(a.slice(0,LB_MAX))); }catch(e){} }
+  function lbLocalWrite(a){ try{ localStorage.setItem(LB_LS, JSON.stringify(lbSort(a).slice(0,LB_MAX))); }catch(e){} }
   async function lbFetch(){
     const r = await fetch(LB_API+"/"+LB.binId, {headers:lbHeaders(), cache:"no-store"});
     if(!r.ok) throw new Error("read "+r.status);
@@ -197,7 +202,7 @@
   async function lbPush(entry){
     const cur = await lbFetch();
     const next = cur.concat([entry]);
-    const r = await fetch(LB_API+"/"+LB.binId, {method:"PUT", headers:lbHeaders(), body:JSON.stringify(next.slice(0,LB_MAX*4))});
+    const r = await fetch(LB_API+"/"+LB.binId, {method:"PUT", headers:lbHeaders(), body:JSON.stringify(lbSort(next).slice(0,LB_MAX*4))});
     if(!r.ok) throw new Error("write "+r.status);
     return next;
   }
@@ -221,9 +226,25 @@
     }else{
       arr = lbLocalRead(); srcEl.textContent="this device"; srcEl.style.background="rgba(255,200,120,.14)"; srcEl.style.color="#e8c184"; noteEl.textContent="Scores are on this device only (shared board not set up yet).";
     }
-    const sorted = lbSort(arr).slice(0,20);
-    listEl.innerHTML = sorted.length ? sorted.map((e,i)=>lbRow(e,i,mineTs)).join("")
-      : '<p class="lb-empty">No scores yet — be the first! 💀</p>';
+    const sorted = lbSort(arr);
+    let showAll = false;
+    function paint(){
+      if(!sorted.length){ listEl.innerHTML='<p class="lb-empty">No scores yet — be the first! 💀</p>'; return; }
+      const shown = showAll ? sorted : sorted.slice(0,LB_TOP);
+      let html = shown.map((e,i)=>lbRow(e,i,mineTs)).join("");
+      // if your just-saved score didn't make the top 10, show it under the list
+      if(!showAll && mineTs){
+        const mi = sorted.findIndex(e=>e.ts===mineTs);
+        if(mi>=LB_TOP) html += '<div class="lb-gap">• • •</div>'+lbRow(sorted[mi],mi,mineTs);
+      }
+      if(sorted.length>LB_TOP){
+        html += '<button class="lbMore" type="button">'+(showAll?'Show top '+LB_TOP:'See all scores ('+sorted.length+')')+'</button>';
+      }
+      listEl.innerHTML = html;
+      const more = listEl.querySelector('.lbMore');
+      if(more) more.addEventListener('click',()=>{ showAll=!showAll; paint(); if(!showAll) listEl.scrollTop=0; });
+    }
+    paint();
   }
 
   /* ===================== canvas ===================== */
